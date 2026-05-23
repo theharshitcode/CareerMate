@@ -5,8 +5,23 @@ const app = express();
 const morgan = require('morgan');
 const cookieParser = require('cookie-parser');
 
+const allowedOrigins = [
+    process.env.CLIENT_URL,
+    'http://localhost:3000',
+    'https://prep-ai-inky-three.vercel.app',
+    'https://prep-186srn6u2-theharshitcodes-projects.vercel.app'
+];
+
 app.use(cors({
-    origin: process.env.CLIENT_URL || 'http://localhost:3000',
+    origin: function (origin, callback) {
+        // Allow requests with no origin (like mobile apps or curl requests)
+        // Also allow specific domains and any Vercel preview deployments
+        if (!origin || allowedOrigins.includes(origin) || origin.endsWith('.vercel.app')) {
+            callback(null, true);
+        } else {
+            callback(new Error('Not allowed by CORS'));
+        }
+    },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization']          // cookies frontend se aane ke liye zaroori

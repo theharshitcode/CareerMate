@@ -10,26 +10,13 @@ const FormData = require('form-data');
 const getGroqClient = () => new Groq({ apiKey: process.env.GROQ_API_KEY });
 
 // ---- Whisper transcription via Groq ----
-const transcribeAudio = async (fileUrl) => {
-    // Cloudinary se file download karo
-    const response = await axios.get(fileUrl, { responseType: 'arraybuffer' });
-    const buffer = Buffer.from(response.data);
-
-    // Temp file banao
-    const tempPath = `./temp_${Date.now()}.mp3`;
-    fs.writeFileSync(tempPath, buffer);
-
-    try {
-        const transcription = await getGroqClient().audio.transcriptions.create({
-            file: fs.createReadStream(tempPath),
-            model: 'whisper-large-v3',
-            language: 'en'
-        });
-        return transcription.text;
-    } finally {
-        // Temp file delete karo
-        fs.unlinkSync(tempPath);
-    }
+const transcribeAudio = async (localPath) => {
+    const transcription = await getGroqClient().audio.transcriptions.create({
+        file: fs.createReadStream(localPath),
+        model: 'whisper-large-v3',
+        language: 'en'
+    });
+    return transcription.text;
 };
 
 // ---- Start Interview ----
@@ -130,14 +117,6 @@ exports.submitAnswer = async (req, res) => {
     const questionIndex = req.body.questionIndex?.trim();
     const answer = req.body.answer?.trim();
 
-    // console.log('Body:', req.body);        // debug
-    // console.log('Files:', req.files);      // debug
-    // console.log('User ID:', req.user._id);
-
-    // // Ye add karo temporarily
-    // console.log('User ID:', req.user._id);
-    // console.log('Interview ID:', interviewId);
-
     try {
         const interview = await Interview.findOne({
             _id: interviewId,
@@ -164,25 +143,43 @@ exports.submitAnswer = async (req, res) => {
 
         // Audio file aaya hai
         if (req.files?.audio?.[0]) {
-            audioUrl = req.files.audio[0].path;          // Cloudinary URL
-            interview.qna[qIndex].audioUrl = audioUrl;
+            const localPath = req.files.audio[0].path;
 
-            // Whisper se transcribe karo
-            const transcript = await transcribeAudio(audioUrl);
+            // Parallel execution: upload to Cloudinary & Transcribe
+            const [cloudRes, transcript] = await Promise.all([
+                cloudinary.uploader.upload(localPath, { folder: 'ai-interview/audio', resource_type: 'video' }),
+                transcribeAudio(localPath)
+            ]);
+
+            audioUrl = cloudRes.secure_url;
+            interview.qna[qIndex].audioUrl = audioUrl;
             finalAnswer = transcript;
             console.log('Transcript:', transcript);
+
+            fs.unlinkSync(localPath);
         }
 
         // Video file aaya hai
         if (req.files?.video?.[0]) {
-            videoUrl = req.files.video[0].path;           // Cloudinary URL
+            const localPath = req.files.video[0].path;
+
+            // Agar audio nahi aaya toh video se transcribe kar sakte hain parallel mein
+            let cloudRes;
+            if (!finalAnswer) {
+                const [uploadRes, transcript] = await Promise.all([
+                    cloudinary.uploader.upload(localPath, { folder: 'ai-interview/video', resource_type: 'video' }),
+                    transcribeAudio(localPath)
+                ]);
+                cloudRes = uploadRes;
+                finalAnswer = transcript;
+            } else {
+                cloudRes = await cloudinary.uploader.upload(localPath, { folder: 'ai-interview/video', resource_type: 'video' });
+            }
+
+            videoUrl = cloudRes.secure_url;
             interview.qna[qIndex].videoUrl = videoUrl;
 
-            // Agar audio nahi aaya toh video se bhi transcribe kar sakte hain
-            if (!finalAnswer) {
-                const transcript = await transcribeAudio(videoUrl);
-                finalAnswer = transcript;
-            }
+            fs.unlinkSync(localPath);
         }
 
         // Kuch bhi answer nahi aaya

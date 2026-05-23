@@ -22,11 +22,6 @@ const userSchema = new mongoose.Schema({
         required: [true, 'Password is required'],
         minlength: [6, 'Password must be at least 6 characters']
     },
-    // role: {
-    //     type: String,
-    //     enum: ['candidate', 'admin'],
-    //     default: null                  // register pe null — baad mein ek baar set hoga
-    // },
     role: {
         type: String,
         enum: ['candidate', 'admin'],

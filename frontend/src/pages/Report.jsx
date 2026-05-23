@@ -2,125 +2,180 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import api from '@/lib/axios'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { Progress } from '@/components/ui/progress'
 import toast, { Toaster } from 'react-hot-toast'
+import '@/styles/global.scss'
+
+const ScoreRing = ({ score, size = 120 }) => {
+  const r = 46
+  const circ = 2 * Math.PI * r
+  const fill = (score / 100) * circ
+  const color = score >= 80 ? '#059669' : score >= 60 ? '#D97706' : '#DC2626'
+
+  return (
+    <svg width={size} height={size} viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r={r} fill="none" stroke="var(--border)" strokeWidth="8" />
+      <circle
+        cx="50" cy="50" r={r} fill="none"
+        stroke={color} strokeWidth="8"
+        strokeDasharray={`${fill} ${circ}`}
+        strokeLinecap="round"
+        transform="rotate(-90 50 50)"
+        style={{ transition: 'stroke-dasharray 1s ease' }}
+      />
+      <text x="50" y="46" textAnchor="middle" dominantBaseline="middle" fontSize="18" fontWeight="700" fill="var(--ink)">{score}</text>
+      <text x="50" y="62" textAnchor="middle" dominantBaseline="middle" fontSize="9" fill="var(--muted)">/100</text>
+    </svg>
+  )
+}
 
 export default function Report() {
-    const { id } = useParams()
-    const navigate = useNavigate()
-    const [report, setReport] = useState(null)
-    const [loading, setLoading] = useState(true)
+  const { id } = useParams()
+  const navigate = useNavigate()
+  const [report, setReport] = useState(null)
+  const [loading, setLoading] = useState(true)
 
-    useEffect(() => {
-        api.get(`/interview/report/${id}`)
-            .then(res => setReport(res.data))
-            .catch(() => toast.error('Failed to load report'))
-            .finally(() => setLoading(false))
-    }, [id])
+  useEffect(() => {
+    api.get(`/interview/report/${id}`)
+      .then(res => setReport(res.data))
+      .catch(() => toast.error('Failed to load report'))
+      .finally(() => setLoading(false))
+  }, [id])
 
-    const getScoreColor = (score) => {
-        if (score >= 80) return 'bg-green-100 text-green-700'
-        if (score >= 60) return 'bg-yellow-100 text-yellow-700'
-        return 'bg-red-100 text-red-700'
-    }
+  if (loading) return (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', flexDirection: 'column', gap: '1rem' }}>
+      <div className="spinner spinner-dark" style={{ width: '24px', height: '24px' }} />
+      <p style={{ color: 'var(--mid)', fontSize: '14px' }}>Loading your report…</p>
+    </div>
+  )
 
-    if (loading) return (
-        <div className="flex items-center justify-center h-screen">
-            <p className="text-gray-500">Loading report...</p>
-        </div>
-    )
+  if (!report) return (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', flexDirection: 'column', gap: '1rem' }}>
+      <p style={{ color: 'var(--mid)' }}>Report not found</p>
+      <button className="btn btn-outline" onClick={() => navigate('/dashboard')}>Back to dashboard</button>
+    </div>
+  )
 
-    if (!report) return (
-        <div className="flex items-center justify-center h-screen">
-            <p className="text-gray-500">Report not found</p>
-        </div>
-    )
+  const grade = report.overallScore >= 80 ? { label: 'Excellent', color: 'badge-green' }
+    : report.overallScore >= 60 ? { label: 'Good', color: 'badge-amber' }
+    : { label: 'Needs work', color: 'badge-red' }
 
-    return (
-        <div className="min-h-screen bg-gray-50 px-4 py-8">
-            <Toaster position="top-right" />
-            <div className="max-w-2xl mx-auto space-y-6">
+  return (
+    <div className="page-bg">
+      <Toaster position="top-right" toastOptions={{ style: { fontFamily: 'DM Sans, sans-serif', fontSize: '14px' } }} />
 
-                {/* Header */}
-                <div className="flex justify-between items-center">
-                    <div>
-                        <h1 className="text-xl font-bold text-indigo-600">PrepAI</h1>
-                        <p className="text-sm text-gray-500">Interview Report</p>
-                    </div>
-                    <Button variant="outline" size="sm" onClick={() => navigate('/dashboard')}>
-                        Back to Dashboard
-                    </Button>
-                </div>
+      {/* Navbar */}
+      <nav className="navbar">
+        <span className="logo">PrepAI</span>
+        <button className="btn btn-outline btn-sm" onClick={() => navigate('/dashboard')}>
+          ← Dashboard
+        </button>
+      </nav>
 
-                {/* Overall Score */}
-                <Card className="shadow-md">
-                    <CardContent className="pt-6 text-center space-y-3">
-                        <p className="text-sm text-gray-500 font-medium uppercase tracking-wide">Overall Score</p>
-                        <div className="text-6xl font-bold text-indigo-600">
-                            {report.overallScore}
-                            <span className="text-2xl text-gray-400">/100</span>
-                        </div>
-                        <Progress value={report.overallScore} className="h-3" />
-                        <div className="flex justify-center gap-3 pt-2">
-                            <Badge className={getScoreColor(report.overallScore)}>
-                                {report.overallScore >= 80 ? 'Excellent' : report.overallScore >= 60 ? 'Good' : 'Needs Improvement'}
-                            </Badge>
-                            <Badge variant="secondary">{report.jobRole}</Badge>
-                            <Badge variant="outline">{report.company?.name}</Badge>
-                        </div>
-                    </CardContent>
-                </Card>
+      <div className="container-sm" style={{ paddingTop: '2rem', paddingBottom: '3rem' }}>
 
-                {/* Q&A Breakdown */}
-                <div className="space-y-4">
-                    <h2 className="text-lg font-semibold">Question Breakdown</h2>
-                    {report.qna.map((q, i) => (
-                        <Card key={i} className="shadow-sm">
-                            <CardHeader className="pb-2">
-                                <div className="flex justify-between items-start">
-                                    <CardTitle className="text-sm font-medium text-gray-500">
-                                        Question {i + 1}
-                                    </CardTitle>
-                                    <Badge className={getScoreColor(q.score)}>
-                                        {q.score}/100
-                                    </Badge>
-                                </div>
-                                <p className="text-base font-semibold">{q.question}</p>
-                            </CardHeader>
-                            <CardContent className="space-y-3">
-                                <div className="bg-gray-50 rounded-lg p-3">
-                                    <p className="text-xs text-gray-400 mb-1 font-medium">Your Answer</p>
-                                    <p className="text-sm text-gray-700">{q.answer}</p>
-                                    {q.audioUrl && (
-                                        <audio controls src={q.audioUrl} className="w-full mt-2"/>
-                                    )}
-                                    {q.videoUrl && (
-                                        <video controls src={q.videoUrl} className="w-full mt-2 rounded-lg"/>
-                                    )}
-                                </div>
-                                <div className="bg-indigo-50 rounded-lg p-3">
-                                    <p className="text-xs text-indigo-400 mb-1 font-medium">AI Feedback</p>
-                                    <p className="text-sm text-indigo-700">{q.feedback}</p>
-                                </div>
-                                <Progress value={q.score} className="h-1.5" />
-                            </CardContent>
-                        </Card>
-                    ))}
-                </div>
-
-                {/* Actions */}
-                <div className="flex gap-3 pb-8">
-                    <Button
-                        className="flex-1 bg-indigo-600 hover:bg-indigo-700"
-                        onClick={() => navigate('/dashboard')}
-                    >
-                        Practice Again
-                    </Button>
-                </div>
+        {/* Overall score hero */}
+        <div className="card" style={{ marginBottom: '1.5rem', textAlign: 'center', overflow: 'hidden' }}>
+          <div style={{
+            background: 'linear-gradient(135deg, var(--accent-soft) 0%, #F0EFFE 100%)',
+            padding: '2rem 1.5rem'
+          }}>
+            <p style={{ fontSize: '12px', fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--accent)', marginBottom: '1rem' }}>
+              Interview Report
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1rem' }}>
+              <ScoreRing score={report.overallScore} size={130} />
             </div>
+            <p style={{ fontSize: '1.3rem', fontWeight: 700, marginBottom: '0.5rem', letterSpacing: '-0.02em' }}>
+              Overall Performance
+            </p>
+            <div style={{ display: 'flex', gap: '8px', justifyContent: 'center', flexWrap: 'wrap' }}>
+              <span className={`badge ${grade.color}`}>{grade.label}</span>
+              <span className="badge badge-accent">{report.jobRole}</span>
+              {report.company?.name && <span className="badge badge-gray">{report.company.name}</span>}
+            </div>
+          </div>
+
+          {/* Mini stats */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', borderTop: '1px solid var(--border)' }}>
+            {[
+              { label: 'Questions', value: report.qna?.length || 0 },
+              { label: 'Avg score', value: `${report.overallScore}/100` },
+              { label: 'Date', value: new Date(report.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) },
+            ].map((stat, i) => (
+              <div key={i} style={{
+                padding: '1rem', textAlign: 'center',
+                borderRight: i < 2 ? '1px solid var(--border)' : 'none'
+              }}>
+                <p style={{ fontSize: '11px', color: 'var(--muted)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '4px' }}>{stat.label}</p>
+                <p style={{ fontWeight: 700, fontSize: '1.05rem' }}>{stat.value}</p>
+              </div>
+            ))}
+          </div>
         </div>
-    )
+
+        {/* Q&A breakdown */}
+        <h2 style={{ fontSize: '1rem', marginBottom: '1rem' }}>Question breakdown</h2>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginBottom: '1.5rem' }}>
+          {report.qna?.map((q, i) => {
+            const scoreClass = q.score >= 80 ? 'badge-green' : q.score >= 60 ? 'badge-amber' : 'badge-red'
+            return (
+              <div key={i} className="card">
+                <div className="card-body">
+                  {/* Header */}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', marginBottom: '0.75rem' }}>
+                    <div style={{ flex: 1 }}>
+                      <span style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.08em', color: 'var(--muted)', textTransform: 'uppercase' }}>
+                        Q{i + 1}
+                      </span>
+                      <p style={{ fontWeight: 600, fontSize: '15px', marginTop: '3px', lineHeight: 1.5 }}>{q.question}</p>
+                    </div>
+                    <span className={`badge ${scoreClass}`} style={{ flexShrink: 0 }}>{q.score}/100</span>
+                  </div>
+
+                  {/* Score bar */}
+                  <div className="progress-track" style={{ marginBottom: '1rem' }}>
+                    <div className="progress-fill" style={{
+                      width: `${q.score}%`,
+                      background: q.score >= 80 ? 'var(--green)' : q.score >= 60 ? 'var(--amber)' : 'var(--red)'
+                    }} />
+                  </div>
+
+                  {/* Your answer */}
+                  <div style={{
+                    background: 'var(--surface)', borderRadius: 'var(--radius-md)',
+                    padding: '0.875rem', marginBottom: '0.75rem'
+                  }}>
+                    <p style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.06em', color: 'var(--muted)', textTransform: 'uppercase', marginBottom: '6px' }}>
+                      Your answer
+                    </p>
+                    <p style={{ fontSize: '14px', color: 'var(--ink)', lineHeight: 1.6 }}>{q.answer}</p>
+                    {q.audioUrl && <audio controls src={q.audioUrl} style={{ width: '100%', marginTop: '10px' }} />}
+                    {q.videoUrl && <video controls src={q.videoUrl} style={{ width: '100%', marginTop: '10px', borderRadius: 'var(--radius-sm)' }} />}
+                  </div>
+
+                  {/* AI Feedback */}
+                  <div style={{
+                    background: 'var(--accent-soft)', borderRadius: 'var(--radius-md)',
+                    padding: '0.875rem', borderLeft: '3px solid var(--accent)'
+                  }}>
+                    <p style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.06em', color: 'var(--accent)', textTransform: 'uppercase', marginBottom: '6px' }}>
+                      AI feedback
+                    </p>
+                    <p style={{ fontSize: '14px', color: 'var(--accent-text)', lineHeight: 1.6 }}>{q.feedback}</p>
+                  </div>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+
+        {/* CTA */}
+        <div style={{ display: 'flex', gap: '10px' }}>
+          <button className="btn btn-primary btn-full btn-lg" onClick={() => navigate('/dashboard')}>
+            Practice again →
+          </button>
+        </div>
+      </div>
+    </div>
+  )
 }

@@ -9,6 +9,7 @@ import Interview from '@/pages/Interview'
 import Report from '@/pages/Report'
 import Settings from '@/pages/Settings'
 import PaymentPage from '@/pages/PaymentPage'
+import Navbar from './layouts/Navbar'
 
 
 

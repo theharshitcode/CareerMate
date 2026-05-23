@@ -17,15 +17,13 @@ const {
     getReport
 } = require('../controllers/interview.controller');
 
-const storage = new CloudinaryStorage({
-    cloudinary,
-    params: async (req, file) => {
-        const isVideo = file.mimetype.startsWith('video/');
-        return {
-            folder: isVideo ? 'ai-interview/video' : 'ai-interview/audio',
-            resource_type: 'video',
-            allowed_formats: ['mp3', 'mp4', 'wav', 'webm', 'm4a', 'mov']
-        };
+const storage = multer.diskStorage({
+    destination: function (req, file, cb) {
+        cb(null, './uploads/');
+    },
+    filename: function (req, file, cb) {
+        const ext = file.originalname.split('.').pop() || 'tmp';
+        cb(null, Date.now() + '-' + Math.round(Math.random() * 1E9) + '.' + ext);
     }
 });
 
@@ -45,14 +43,23 @@ router.get('/report/:id', auth, reportValidator, validate, getReport);
 
 // interview.routes.js mein add karo
 router.get('/my-interviews', auth, async (req, res) => {
-    try {
-        const interviews = await Interview.find({ candidate: req.user._id })
-            .populate('company', 'name industry')
-            .sort({ createdAt: -1 })
-        res.json(interviews)
-    } catch (err) {
-        res.status(500).json({ message: 'Server error' })
-    }
+    const page = parseInt(req.query.page) || 1
+    const limit = 10
+
+    const total = await Interview.countDocuments({ candidate: req.user._id })
+
+    const interviews = await Interview.find({ candidate: req.user._id })
+        .populate('company', 'name industry')
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+
+    res.json({
+        total,
+        page,
+        totalPages: Math.ceil(total / limit),
+        interviews
+    })
 })
 
 module.exports = router;

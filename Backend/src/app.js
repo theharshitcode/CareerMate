@@ -19,10 +19,15 @@ app.use(cookieParser());
 // Routes
 const authRoutes = require('./routes/auth.route.js');
 const companyRoutes = require('./routes/company.routes');  // ye missing tha
-// const interviewRoutes = require('./routes/interview.routes');  // baad mein uncomment karna
+
+app.get('/api/ping', (req, res) => res.status(200).send('pong'));
 
 app.use('/api/auth', authRoutes);
 app.use('/api/companies', companyRoutes);
 app.use('/api/interview', require('./routes/interview.route.js'));
 app.use('/api/payment', require('./routes/payment.routes'));
+app.use((err, req, res, next) => {
+    console.error(err.stack)
+    res.status(err.status || 500).json({ message: err.message || 'Server error' })
+})
 module.exports = app;

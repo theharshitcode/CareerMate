@@ -1,27 +1,3 @@
-// // routes/auth.routes.js
-// const express = require('express');
-// const router = express.Router();
-// const auth = require('../middlewares/auth.middleware');
-// const {
-//     registerUser,
-//     loginUser,
-//     logoutUser,
-//     getProfile,
-//     refreshToken,
-//     completeProfile
-// } = require('../controllers/auth.controller');
-
-// router.post('/register', registerUser);
-// router.post('/login', loginUser);
-// router.post('/logout', auth, logoutUser);      // auth middleware chahiye
-// router.post('/refresh', refreshToken);          // auth nahi chahiye — token expire ho chuka hoga
-// router.get('/profile', auth, getProfile);       // auth middleware chahiye
-// // auth.routes.js
-// router.post('/complete-profile', auth, completeProfile);  // auth chahiye
-
-// module.exports = router;
-
-// src/routes/auth.route.js
 const express = require('express');
 const router = express.Router();
 const auth = require('../middlewares/auth.middleware');

@@ -1,5 +1,6 @@
 // controllers/company.controller.js
 const Company = require('../models/company.model');
+const logger = require('../config/logger');
 
 // Sabhi industries ki list
 exports.getIndustries = async (req, res) => {
@@ -7,6 +8,7 @@ exports.getIndustries = async (req, res) => {
         const industries = await Company.distinct('industry', { isActive: true });
         res.json(industries);
     } catch (err) {
+        logger.error(`Error fetching industries: ${err.message}`);
         res.status(500).json({ message: 'Server error' });
     }
 };
@@ -31,6 +33,7 @@ exports.searchCompanies = async (req, res) => {
 
         res.json(companies);
     } catch (err) {
+        logger.error(`Error searching companies: ${err.message}`);
         res.status(500).json({ message: 'Server error' });
     }
 };

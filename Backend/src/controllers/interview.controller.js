@@ -6,6 +6,7 @@ const { cloudinary } = require('../config/cloudinary');
 const fs = require('fs');
 const axios = require('axios');
 const FormData = require('form-data');
+const logger = require('../config/logger');
 
 const getGroqClient = () => new Groq({ apiKey: process.env.GROQ_API_KEY });
 
@@ -103,7 +104,7 @@ exports.startInterview = async (req, res) => {
         });
 
     } catch (err) {
-        console.error(err.message);
+        logger.error(`Error starting interview: ${err.message}`);
         res.status(500).json({ message: 'Server error' });
     }
 };

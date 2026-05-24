@@ -4,6 +4,10 @@ require('dotenv').config();
 const app = express();
 const morgan = require('morgan');
 const cookieParser = require('cookie-parser');
+const helmet = require('helmet');
+const logger = require('./config/logger');  // ye missing tha
+
+app.use(helmet());
 
 const allowedOrigins = [
     process.env.CLIENT_URL,

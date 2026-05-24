@@ -121,9 +121,9 @@ export default function Dashboard() {
       const [iRes, pRes, prRes] = await Promise.all([
         api.get('/interview/my-interviews'),
         api.get('/payment/status'),
-        api.get('/auth/profile'),
+        api.get('/auth/profile')
       ])
-      setInterviews(Array.isArray(iRes.data) ? iRes.data : [])  // ye fix karo
+      setInterviews(Array.isArray(iRes.data.interviews) ? iRes.data.interviews : [])
       setPaymentStatus(pRes.data)
       setCompanies(prRes.data.companies || [])
       setJobRole(prRes.data.jobPreference || '')

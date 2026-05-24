@@ -5,6 +5,7 @@ const Blacklist = require('../models/blacklist.model');
 const config = require('../config/config');
 // TOP mein add karo — ye line missing hai
 const Company = require('../models/company.model');
+const logger = require('../config/logger');
 
 const cookieOptions = {
     httpOnly: true,
@@ -50,7 +51,7 @@ exports.registerUser = async (req, res) => {
             refreshToken
         });
     } catch (err) {
-        console.error(err.message);
+        logger.error(`Error registering user: ${err.message}`);
         res.status(500).json({ message: 'Server error' });
     }
 };
@@ -87,7 +88,7 @@ exports.loginUser = async (req, res) => {
             refreshToken
         });
     } catch (err) {
-        console.error(err.message);
+        logger.error(`Error logging in user ${req.user.id}: ${err.message}`);
         res.status(500).json({ message: 'Server error' });
     }
 };
@@ -121,7 +122,7 @@ exports.logoutUser = async (req, res) => {
 
         res.json({ message: 'Logged out successfully.' });
     } catch (error) {
-        console.error(error.message);
+        logger.error(`Error logging out user ${req.user.id}: ${error.message}`);
         res.status(500).json({ error: 'Logout failed.' });
     }
 };
@@ -137,7 +138,7 @@ exports.getProfile = async (req, res) => {
         }
         res.json(user)
     } catch (err) {
-        console.error(err.message)
+        logger.error(`Error fetching profile for user ${req.user.id}: ${err.message}`);
         res.status(500).json({ message: 'Server error' })
     }
 }
@@ -213,8 +214,8 @@ exports.completeProfile = async (req, res) => {
         });
 
     } catch (err) {
-        console.error(err.message);
         res.status(500).json({ message: 'Server error' });
+        logger.error(`Error completing profile for user ${req.user.id}: ${err.message}`);
     }
 };
 
@@ -234,7 +235,8 @@ exports.updatePassword = async (req, res) => {
 
         res.json({ message: 'Password updated successfully' })
     } catch (err) {
-        res.status(500).json({ message: 'Server error' })
+        res.status(500).json({ message: 'Server error' });
+        logger.error(`Error updating password for user ${req.user._id}: ${err.message}`);
     }
 }
 
@@ -248,7 +250,8 @@ exports.updateCompanies = async (req, res) => {
         ).select('-password').populate('companies', 'name industry')
         res.json({ message: 'Companies updated', user })
     } catch (err) {
-        res.status(500).json({ message: 'Server error' })
+        res.status(500).json({ message: 'Server error' });
+        logger.error(`Error updating companies for user ${req.user._id}: ${err.message}`);
     }
 }
 
@@ -263,6 +266,7 @@ exports.updateProfile = async (req, res) => {
         ).select('-password').populate('companies', 'name industry')
         res.json({ message: 'Profile updated', user })
     } catch (err) {
-        res.status(500).json({ message: 'Server error' })
+        res.status(500).json({ message: 'Server error' });
+        logger.error(`Error updating profile for user ${req.user._id}: ${err.message}`);
     }
 }

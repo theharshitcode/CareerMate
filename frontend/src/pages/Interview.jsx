@@ -292,6 +292,20 @@ export default function Interview() {
             {/* VIDEO */}
             {answerMode === 'video' && (
               <div>
+                <div style={{ display: recording ? 'block' : 'none' }}>
+                  <video
+                    ref={liveVideoRef} autoPlay muted playsInline
+                    style={{ width: '100%', borderRadius: 'var(--radius-md)', background: '#000', transform: 'scaleX(-1)' }}
+                  />
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '10px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <div className="pulse" style={{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--red)' }} />
+                      <span style={{ fontSize: '13px', color: 'var(--red)', fontWeight: 600 }}>REC {formatTime(recordingTime)}</span>
+                    </div>
+                    <button className="btn btn-danger btn-sm" onClick={stopRecording}>Stop</button>
+                  </div>
+                </div>
+
                 {!recording && !mediaUrl && (
                   <div style={{ textAlign: 'center', padding: '2rem 1rem' }}>
                     <div style={{
@@ -304,21 +318,6 @@ export default function Interview() {
                   </div>
                 )}
 
-                {recording && (
-                  <div>
-                    <video
-                      ref={liveVideoRef} autoPlay muted playsInline
-                      style={{ width: '100%', borderRadius: 'var(--radius-md)', background: '#000', transform: 'scaleX(-1)' }}
-                    />
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '10px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <div className="pulse" style={{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--red)' }} />
-                        <span style={{ fontSize: '13px', color: 'var(--red)', fontWeight: 600 }}>REC {formatTime(recordingTime)}</span>
-                      </div>
-                      <button className="btn btn-danger btn-sm" onClick={stopRecording}>Stop</button>
-                    </div>
-                  </div>
-                )}
                 {!recording && mediaUrl && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                     <p style={{ fontSize: '13px', fontWeight: 500 }}>Preview your recording</p>

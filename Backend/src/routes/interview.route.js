@@ -19,7 +19,12 @@ const {
 
 const storage = multer.diskStorage({
     destination: function (req, file, cb) {
-        cb(null, './uploads/');
+        const dir = './uploads/';
+        const fs = require('fs');
+        if (!fs.existsSync(dir)) {
+            fs.mkdirSync(dir, { recursive: true });
+        }
+        cb(null, dir);
     },
     filename: function (req, file, cb) {
         const ext = file.originalname.split('.').pop() || 'tmp';

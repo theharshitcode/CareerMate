@@ -9,26 +9,45 @@ const logger = require('./config/logger');  // ye missing tha
 
 app.use(helmet());
 
+const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:3000';
 const allowedOrigins = [
-    process.env.CLIENT_URL,
+    CLIENT_URL,
     'http://localhost:3000',
     'https://prep-ai-inky-three.vercel.app',
     'https://prep-186srn6u2-theharshitcodes-projects.vercel.app'
-];
+].filter(Boolean).map(origin => origin.replace(/\/$/, '').toLowerCase());
+
+const normalizeOrigin = (origin) => {
+    if (!origin || typeof origin !== 'string') return '';
+    return origin.replace(/\/$/, '').toLowerCase();
+};
+
+const isAllowedVercelPreview = (origin) => {
+    return /^https?:\/\/[A-Za-z0-9-]+\.vercel\.app$/.test(origin);
+};
 
 app.use(cors({
     origin: function (origin, callback) {
-        // Allow requests with no origin (like mobile apps or curl requests)
-        // Also allow specific domains and any Vercel preview deployments
-        if (!origin || allowedOrigins.includes(origin) || origin.endsWith('.vercel.app')) {
-            callback(null, true);
-        } else {
-            callback(new Error('Not allowed by CORS'));
+        const normalizedOrigin = normalizeOrigin(origin);
+
+        if (!origin) {
+            // Allow requests with no origin for non-browser clients like curl or native mobile apps.
+            return callback(null, true);
         }
+
+        if (allowedOrigins.includes(normalizedOrigin)) {
+            return callback(null, true);
+        }
+
+        if (isAllowedVercelPreview(normalizedOrigin)) {
+            return callback(null, true);
+        }
+
+        return callback(new Error('Not allowed by CORS'), false);
     },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization']          // cookies frontend se aane ke liye zaroori
+    allowedHeaders: ['Content-Type', 'Authorization'] // Allow browser requests with Authorization; cookies require credentials:true
 }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));

@@ -1,6 +1,6 @@
-# PerpAI 🚀
+# CareerMate 🚀
 
-PerpAI is an AI-powered assistant designed to enhance productivity by helping users generate content, answer questions, summarize information, and automate repetitive tasks through an intuitive and modern interface.
+CareerMate is an AI-powered assistant designed to enhance productivity by helping users generate content, answer questions, summarize information, and automate repetitive tasks through an intuitive and modern interface.
 
 ## 🌟 Features
 
